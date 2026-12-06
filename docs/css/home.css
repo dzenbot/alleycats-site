@@ -378,7 +378,7 @@
   letter-spacing: 0.04em;
 }
 
-.google-review-author > span {
+.google-review-author > span:not(.google-review-avatar) {
   display: grid;
   flex: 1;
   min-width: 0;
