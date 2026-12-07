@@ -54,6 +54,6 @@ if (!reviews.length) {
 
 const output = { rating: place.rating, userRatingCount: place.userRatingCount, reviews };
 await writeFile(
-  new URL("../docs/data/google-reviews.json", import.meta.url),
+  new URL("../../docs/data/google-reviews.json", import.meta.url),
   JSON.stringify(output, null, 2) + "\n",
 );
