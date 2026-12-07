@@ -55,23 +55,6 @@
   const summary = section?.querySelector("[data-review-summary]");
   const attribution = section?.querySelector("[data-review-attribution]");
 
-  const setReviewCount = (count) => {
-    if (!grid) return;
-    [...grid.classList]
-      .filter((className) => className.startsWith("review-count-"))
-      .forEach((className) => grid.classList.remove(className));
-    grid.classList.add(`review-count-${Math.max(1, Math.min(5, count))}`);
-  };
-
-  const showFallbackReviews = () => {
-    if (!section || !grid) return;
-    section.classList.remove("is-loading");
-    section.classList.add("has-fallback-reviews");
-    grid.querySelector("[data-review-loading]")?.remove();
-    grid.setAttribute("aria-busy", "false");
-    setReviewCount(grid.querySelectorAll(".google-review").length);
-  };
-
   if (!section || !grid) return;
 
   const makeCardInteractive = (card, url) => {
@@ -96,13 +79,6 @@
       openReview();
     });
   };
-
-  section.querySelectorAll(".google-review").forEach((card) => {
-    makeCardInteractive(
-      card,
-      card.querySelector(".google-review-author")?.href || reviewsUrl,
-    );
-  });
 
   const createStars = (rating = 5, extraClass = "") => {
     const normalizedRating = Math.max(0, Math.min(5, Number(rating) || 0));
@@ -175,7 +151,7 @@
 
     const cards = reviews.map(createReview);
     grid.replaceChildren(...cards);
-    setReviewCount(cards.length);
+    grid.classList.add(`review-count-${Math.min(5, cards.length)}`);
     grid.setAttribute("aria-busy", "false");
     section.classList.remove("is-loading");
     section.classList.add("has-live-reviews");
@@ -197,10 +173,8 @@
   };
 
   showReviews().catch((error) => {
-    showFallbackReviews();
-    console.warn(
-      "Published Google reviews were unavailable; showing fallback reviews.",
-      error,
-    );
+    grid.remove();
+    section.classList.remove("is-loading");
+    console.warn("Published Google reviews were unavailable.", error);
   });
 })();

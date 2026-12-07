@@ -43,7 +43,7 @@ jobs:
           git push origin HEAD:main
       - name: Report review refresh failure
         if: steps.refresh.outcome == 'failure'
-        run: echo "::warning::Google reviews refresh failed. Deploying with the previous JSON or homepage fallback."
+        run: echo "::warning::Google reviews refresh failed. Deploying without refreshing the stored JSON."
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
