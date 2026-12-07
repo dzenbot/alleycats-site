@@ -1,5 +1,5 @@
 (() => {
-  const config = window.ALLEY_CATS_REVIEWS;
+  const reviewsUrl = "reviews.html";
   const section = document.querySelector("[data-google-reviews]");
 
   const animateReviewTitle = () => {
@@ -72,14 +72,7 @@
     setReviewCount(grid.querySelectorAll(".google-review").length);
   };
 
-  if (
-    !section ||
-    !config?.apiKey ||
-    config.apiKey === "ADD_RESTRICTED_GOOGLE_MAPS_API_KEY"
-  ) {
-    showFallbackReviews();
-    return;
-  }
+  if (!section || !grid) return;
 
   const makeCardInteractive = (card, url) => {
     if (!url || card.dataset.reviewUrl) return;
@@ -107,40 +100,9 @@
   section.querySelectorAll(".google-review").forEach((card) => {
     makeCardInteractive(
       card,
-      card.querySelector(".google-review-author")?.href || config.reviewsUrl,
+      card.querySelector(".google-review-author")?.href || reviewsUrl,
     );
   });
-
-  const loadGoogleMaps = () =>
-    new Promise((resolve, reject) => {
-      if (window.google?.maps?.importLibrary) {
-        resolve();
-        return;
-      }
-
-      const callbackName = "initAlleyCatsGoogleReviews";
-      window[callbackName] = () => {
-        delete window[callbackName];
-        resolve();
-      };
-
-      const script = document.createElement("script");
-      const parameters = new URLSearchParams({
-        key: config.apiKey,
-        v: "weekly",
-        libraries: "places",
-        loading: "async",
-        callback: callbackName,
-      });
-
-      script.src = `https://maps.googleapis.com/maps/api/js?${parameters}`;
-      script.async = true;
-      script.onerror = () => {
-        delete window[callbackName];
-        reject(new Error("Google Maps could not be loaded."));
-      };
-      document.head.appendChild(script);
-    });
 
   const createStars = (rating = 5, extraClass = "") => {
     const normalizedRating = Math.max(0, Math.min(5, Number(rating) || 0));
@@ -157,7 +119,7 @@
   const createReview = (review) => {
     const card = document.createElement("figure");
     card.className = "google-review";
-    makeCardInteractive(card, review.googleMapsURI || config.reviewsUrl);
+    makeCardInteractive(card, review.googleMapsURI || reviewsUrl);
 
     const quote = document.createElement("blockquote");
     quote.textContent = `“${review.text}”`;
@@ -170,7 +132,7 @@
     const attribution = review.authorAttribution;
 
     author.className = "google-review-author";
-    author.href = review.googleMapsURI || config.reviewsUrl;
+    author.href = review.googleMapsURI || reviewsUrl;
     author.target = "_blank";
     author.rel = "noopener noreferrer";
 
@@ -200,27 +162,15 @@
   };
 
   const showReviews = async () => {
-    await loadGoogleMaps();
-    const { Place } = await google.maps.importLibrary("places");
-    const place = new Place({ id: config.placeId });
+    const response = await fetch("data/google-reviews.json");
+    if (!response.ok) {
+      throw new Error(`Review JSON request failed (${response.status}).`);
+    }
 
-    await place.fetchFields({
-      fields: ["displayName", "rating", "userRatingCount", "reviews"],
-    });
-
-    const reviews = (place.reviews || [])
-      .filter((review) => review.text && Number(review.rating) >= 4)
-      .map((review, originalIndex) => ({ review, originalIndex }))
-      .sort(
-        (first, second) =>
-          Number(second.review.rating === 5) -
-            Number(first.review.rating === 5) ||
-          first.originalIndex - second.originalIndex,
-      )
-      .slice(0, 5)
-      .map(({ review }) => review);
-    if (!reviews.length) {
-      throw new Error("No eligible Google reviews were returned.");
+    const place = await response.json();
+    const reviews = place.reviews;
+    if (!Array.isArray(reviews) || !reviews.length) {
+      throw new Error("No eligible Google reviews were published.");
     }
 
     const cards = reviews.map(createReview);
@@ -249,7 +199,7 @@
   showReviews().catch((error) => {
     showFallbackReviews();
     console.warn(
-      "Live Google reviews were unavailable; showing fallback reviews.",
+      "Published Google reviews were unavailable; showing fallback reviews.",
       error,
     );
   });
